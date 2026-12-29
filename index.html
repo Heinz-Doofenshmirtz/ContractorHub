@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Job hub (demo)</title>
+<meta name="claude:search" content="Clickable concept demo of a communication hub for a general contractor. A subcontractor's phone, the contractor's hub and the client's phone sit side by side: updates from subs wait for the contractor's approval before the client is texted. Also shows a night-before plan split into one message per person, questions answered from plans and specs with sources, a searchable photo log and a table of who sees what. Sample data.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..125,400..700&display=swap">
+<style>
+  :root {
+    --paper: #e8ebe6; --panel: #fbfcfa; --ink: #18262b; --soft: #5a686c; --line: #cfd5cf;
+    --chalk: #1d58c7; --chalk-bg: #e3ebfb; --paint: #d9500b; --paint-bg: #fdebe0; --ok: #2a7548; --ok-bg: #e2f1e7;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body { background: var(--paper); color: var(--ink); font: 15px/1.45 Archivo, "Helvetica Neue", Arial, sans-serif; display: flex; flex-direction: column; overflow: hidden; }
+  button, input, textarea, select { font: inherit; color: inherit; }
+  button { cursor: pointer; }
+  :focus-visible { outline: 3px solid var(--chalk); outline-offset: 2px; }
+  h1, h2, h3, p { margin: 0; }
+
+  header { display: flex; align-items: baseline; gap: 18px; padding: 12px 22px 10px; border-bottom: 2px solid var(--ink); }
+  header h1 { font-size: 24px; font-weight: 700; font-stretch: 118%; letter-spacing: -.01em; }
+  header p { color: var(--soft); flex: 1; }
+  header button { background: none; border: 1px solid var(--ink); border-radius: 4px; padding: 4px 12px; }
+
+  main { flex: 1; min-height: 0; display: grid; grid-template-columns: 300px minmax(0, 1fr) 300px; gap: 0; }
+  .side { padding: 14px 16px; display: flex; flex-direction: column; min-height: 0; }
+  .side h2 { font-size: 13px; font-weight: 600; color: var(--soft); margin-bottom: 8px; }
+  .flow { display: flex; align-items: center; color: var(--soft); font-size: 12px; margin-top: 8px; gap: 6px; }
+
+  /* phones */
+  .phone { flex: 1; min-height: 0; display: flex; flex-direction: column; background: #fff; border: 2px solid var(--ink); border-radius: 26px; overflow: hidden; }
+  .phone .top { padding: 12px 14px 8px; border-bottom: 1px solid var(--line); }
+  .phone .top b { display: block; font-size: 15px; }
+  .phone .top span { font-size: 12px; color: var(--soft); }
+  .who { display: flex; gap: 6px; margin-bottom: 8px; }
+  .who button { flex: 1; background: var(--panel); border: 1px solid var(--line); border-radius: 4px; padding: 5px 6px; font-size: 13px; position: relative; }
+  .who button[aria-pressed="true"] { background: var(--ink); color: #fff; border-color: var(--ink); }
+  .who .dot { position: absolute; top: -4px; right: -4px; width: 11px; height: 11px; border-radius: 50%; background: var(--paint); }
+  .thread { flex: 1; overflow-y: auto; padding: 12px 10px; display: flex; flex-direction: column; gap: 7px; }
+  .b { max-width: 86%; padding: 7px 10px; border-radius: 14px; font-size: 14px; line-height: 1.35; animation: pop .25s ease-out; }
+  .b small { display: block; font-size: 11px; opacity: .65; margin-top: 2px; }
+  .b.me { align-self: flex-end; background: var(--chalk); color: #fff; border-bottom-right-radius: 4px; }
+  .b.hub { align-self: flex-start; background: #e9ece8; border-bottom-left-radius: 4px; }
+  .b .src { display: block; font-size: 12px; margin-top: 4px; padding-top: 4px; border-top: 1px solid rgba(0,0,0,.12); }
+  .b svg { display: block; width: 150px; border-radius: 6px; margin-bottom: 4px; }
+  .day { align-self: center; font-size: 11px; color: var(--soft); }
+  .send { border-top: 1px solid var(--line); padding: 8px; display: flex; flex-direction: column; gap: 5px; background: var(--panel); }
+  .send span { font-size: 11px; color: var(--soft); }
+  .send button { text-align: left; background: #fff; border: 1px solid var(--chalk); color: var(--chalk); border-radius: 14px; padding: 5px 10px; font-size: 13px; }
+  .send button:disabled { border-color: var(--line); color: #a3aba6; cursor: default; }
+  .noapp { border-top: 1px solid var(--line); padding: 9px 12px; font-size: 12px; color: var(--soft); background: var(--panel); }
+  @keyframes pop { from { transform: translateY(6px); opacity: 0; } }
+  @media (prefers-reduced-motion: reduce) { .b, .card { animation: none !important; } }
+
+  /* hub */
+  #hub { background: var(--panel); border-left: 2px solid var(--ink); border-right: 2px solid var(--ink); display: flex; flex-direction: column; min-height: 0; }
+  nav { display: flex; border-bottom: 1px solid var(--line); padding: 0 14px; gap: 2px; flex-wrap: wrap; }
+  nav button { background: none; border: 0; border-bottom: 3px solid transparent; padding: 11px 12px 8px; font-weight: 600; color: var(--soft); }
+  nav button[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--paint); }
+  nav .n { display: inline-block; min-width: 20px; margin-left: 5px; padding: 0 6px; border-radius: 10px; background: var(--paint); color: #fff; font-size: 12px; text-align: center; }
+  #pane { flex: 1; overflow-y: auto; padding: 18px 22px 30px; }
+  #pane h2 { font-size: 20px; font-stretch: 112%; font-weight: 700; margin-bottom: 4px; }
+  #pane .lede { color: var(--soft); margin-bottom: 16px; max-width: 62ch; }
+  h3 { font-size: 14px; font-weight: 600; color: var(--soft); margin: 22px 0 8px; }
+
+  .card { border: 1px solid var(--line); border-left: 5px solid var(--paint); background: #fff; padding: 12px 14px; margin-bottom: 12px; animation: pop .3s ease-out; }
+  .card .job { font-size: 12px; color: var(--soft); }
+  .card b.t { display: block; font-size: 16px; margin: 1px 0 4px; }
+  .card p { max-width: 68ch; }
+  .card label { display: block; font-size: 12px; color: var(--soft); margin: 10px 0 3px; }
+  textarea { width: 100%; border: 1px solid var(--line); border-radius: 4px; padding: 8px 10px; background: #fff; resize: vertical; line-height: 1.4; }
+  .acts { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+  .btn { background: #fff; border: 1px solid var(--ink); border-radius: 4px; padding: 6px 13px; font-weight: 600; }
+  .btn.go { background: var(--ink); color: #fff; }
+  .btn:disabled { opacity: .45; cursor: default; }
+  .empty { border: 1px dashed var(--line); padding: 16px; color: var(--soft); }
+  ul.rows { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
+  ul.rows li { padding: 7px 0; border-bottom: 1px solid var(--line); display: flex; gap: 10px; align-items: baseline; }
+  ul.rows time { color: var(--soft); font-size: 13px; width: 62px; flex: none; }
+  ul.rows .tag { margin-left: auto; font-size: 12px; color: var(--soft); white-space: nowrap; }
+  ul.rows input { margin: 0 2px 0 0; }
+  .chip { display: inline-block; font-size: 12px; font-weight: 600; padding: 1px 8px; border-radius: 10px; background: var(--chalk-bg); color: var(--chalk); }
+  .chip.ok { background: var(--ok-bg); color: var(--ok); } .chip.warn { background: var(--paint-bg); color: var(--paint); }
+
+  .msg { display: grid; grid-template-columns: 150px 1fr; gap: 12px; padding: 9px 0; border-bottom: 1px solid var(--line); align-items: start; }
+  .msg b { display: block; } .msg input { width: 100%; border: 1px solid var(--line); border-radius: 4px; padding: 6px 9px; }
+  .banner { background: var(--ok-bg); color: var(--ok); padding: 10px 14px; font-weight: 600; margin: 14px 0; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+  select { border: 1px solid var(--ink); border-radius: 4px; padding: 6px 8px; background: #fff; }
+
+  .askrow { display: flex; gap: 8px; margin: 10px 0; } .askrow input { flex: 1; border: 1px solid var(--ink); border-radius: 4px; padding: 8px 11px; }
+  .sugg { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 16px; }
+  .sugg button { background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 3px 11px; font-size: 13px; }
+  .qa { border-top: 1px solid var(--line); padding: 11px 0; } .qa .q { font-weight: 600; } .qa .a { margin-top: 3px; max-width: 66ch; }
+  .qa .s { margin-top: 5px; font-size: 13px; color: var(--soft); }
+  .qa.no .a { color: var(--paint); }
+
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 12px; margin-top: 12px; }
+  .ph { border: 1px solid var(--line); background: #fff; } .ph svg { display: block; width: 100%; }
+  .ph div { padding: 7px 9px; font-size: 13px; } .ph span { display: block; color: var(--soft); font-size: 12px; }
+
+  table { border-collapse: collapse; width: 100%; max-width: 720px; }
+  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); }
+  th { font-size: 13px; color: var(--soft); font-weight: 600; } td.y { color: var(--ok); font-weight: 700; } td.x { color: #a3aba6; }
+  footer { padding: 6px 22px; font-size: 12px; color: var(--soft); border-top: 1px solid var(--line); }
+  @media (max-width: 980px) { body { overflow: auto; } main { grid-template-columns: 1fr; } .phone { min-height: 440px; } #hub { border: 0; border-top: 2px solid var(--ink); border-bottom: 2px solid var(--ink); } }
+</style>
+</head>
+<body>
+<header>
+  <h1>Job hub</h1>
+  <p>Subs text in. You approve. Then the client hears. Nobody installs anything.</p>
+  <button id="reset">Start over</button>
+</header>
+<main>
+  <section class="side" aria-label="A subcontractor's phone">
+    <h2>What a sub sees: their normal texts</h2>
+    <div class="who" id="who"></div>
+    <div class="phone">
+      <div class="top"><b id="subName"></b><span id="subMeta"></span></div>
+      <div class="thread" id="subThread" aria-live="polite"></div>
+      <div class="send" id="subSend"></div>
+    </div>
+  </section>
+
+  <section id="hub" aria-label="The contractor's hub">
+    <nav id="tabs" role="tablist"></nav>
+    <div id="pane"></div>
+  </section>
+
+  <section class="side" aria-label="The client's phone">
+    <h2>What the client sees: one group text</h2>
+    <div class="phone">
+      <div class="top"><b>14 Maple Ave remodel</b><span>Group text · The Parkers and your company</span></div>
+      <div class="thread" id="cliThread" aria-live="polite"></div>
+      <div class="noapp">No app, no login. They only get what you approved.</div>
+    </div>
+  </section>
+</main>
+<footer>Concept demo with sample people, jobs and data. Nothing here sends a real message.</footer>
+
+<script>
+var $ = function (id) { return document.getElementById(id); };
+function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+
+var PEOPLE = {
+  oscar: { name: 'Oscar', role: 'Lead carpenter', ch: 'iMessage' },
+  john: { name: 'John', role: 'Carpenter', ch: 'Text message' },
+  marco: { name: 'Marco', role: 'Painter', ch: 'WhatsApp' },
+  dev: { name: 'Dev', role: 'Framer', ch: 'Text message' },
+  luis: { name: 'Luis', role: 'Electrician', ch: 'WhatsApp' },
+  parkers: { name: 'The Parkers', role: 'Client', ch: 'Group text' }
+};
+var NOTES = 'oscar maple 7am, finish the trim in the hall bath\njohn with me at elm st, demo the old deck, bring the sawzall\nmarco 2nd coat hall + kitchen ceiling at maple\ndev maple, steel not here till wed so frame the bath wall first\nluis rough-in inspection at maple 8-10, be there to walk him through\nparkers inspector is coming this morning between 8 and 10, we will be there to meet him\norder flitch plate for maple!!\ncall township re framing + plumbing inspections';
+
+// small drawn stand-ins for job photos
+function pic(kind) {
+  var bg = { wall: '#d9c9a8', tile: '#cfd8dc', deck: '#b98f5d', panel: '#9aa3a7', paint: '#ece6d8' }[kind], g = '';
+  var i;
+  if (kind === 'wall') { for (i = 0; i < 6; i++) g += '<rect x="' + (8 + i * 38) + '" y="0" width="12" height="120" fill="#b89a66"/>'; g += '<path d="M0 70 C40 60 70 84 110 72 S170 60 200 74" fill="none" stroke="#f2d21b" stroke-width="4"/><rect x="96" y="56" width="26" height="30" fill="#2c6fd1"/>'; }
+  if (kind === 'tile') { for (i = 0; i < 40; i++) g += '<rect x="' + (2 + (i % 8) * 25) + '" y="' + (2 + Math.floor(i / 8) * 24) + '" width="22" height="21" fill="#f3f6f7"/>'; }
+  if (kind === 'deck') { for (i = 0; i < 6; i++) g += '<rect x="0" y="' + (4 + i * 20) + '" width="200" height="16" fill="#a37a48"/>'; g += '<rect x="0" y="0" width="200" height="10" fill="#70808a"/>'; }
+  if (kind === 'panel') { g += '<rect x="60" y="10" width="80" height="100" fill="#59636a"/>'; for (i = 0; i < 12; i++) g += '<rect x="' + (68 + (i % 2) * 36) + '" y="' + (18 + Math.floor(i / 2) * 15) + '" width="28" height="10" fill="#1e2428"/>'; }
+  if (kind === 'paint') { g += '<rect x="0" y="0" width="120" height="120" fill="#f7f5ee"/><rect x="120" y="30" width="46" height="18" rx="6" fill="#e2573a"/><rect x="140" y="48" width="5" height="50" fill="#444"/>'; }
+  return '<svg viewBox="0 0 200 120" role="img" aria-label="Photo stand-in"><rect width="200" height="120" fill="' + bg + '"/>' + g + '</svg>';
+}
+
+var S;
+function fresh() {
+  S = {
+    mins: 13 * 60 + 40, tab: 'needs', sub: 'marco', unread: {}, used: {},
+    threads: {
+      marco: [{ day: 'Today' }, { from: 'hub', text: 'Today: prime and first coat, hall and kitchen at 14 Maple.', time: '6:30 am' }],
+      dev: [{ day: 'Today' }, { from: 'hub', text: 'Today: kitchen opening at 14 Maple. Plans are in the link if you need them.', time: '6:30 am' }],
+      parkers: [{ day: 'Yesterday' }, { from: 'hub', text: 'Hall bath tile is set. Grout goes in tomorrow.', time: '4:10 pm' }, { day: 'Today' }]
+    },
+    cards: ['insp', 'conflict'], done: [], auto: [],
+    list: [{ text: 'Send the Parkers the backsplash samples', when: 'Thursday', done: false }],
+    photos: [
+      { who: 'Oscar', date: 'Dec 27', job: '14 Maple Ave', cap: 'Hall bath vanity wall, blocking in for the mirror', kind: 'wall' },
+      { who: 'Luis', date: 'Dec 22', job: '14 Maple Ave', cap: 'Panel with the new circuits labelled', kind: 'panel' },
+      { who: 'John', date: 'Dec 18', job: '9 Elm St', cap: 'Deck ledger and flashing before boards', kind: 'deck' },
+      { who: 'Oscar', date: 'Dec 12', job: '14 Maple Ave', cap: 'Hall bath tile set, before grout', kind: 'tile' },
+      { who: 'Dev', date: 'Nov 25', job: '14 Maple Ave', cap: 'North kitchen wall before drywall: wire run and outlet box', kind: 'wall' }
+    ],
+    drafts: {}, plan: { stage: 'notes', notes: NOTES, msgs: [], when: '6:30 am tomorrow' },
+    ask: { as: 'gc', log: [] }, find: ''
+  };
+}
+function now() { var h = Math.floor(S.mins / 60), m = S.mins % 60; return ((h + 11) % 12 + 1) + ':' + (m < 10 ? '0' : '') + m + (h < 12 ? ' am' : ' pm'); }
+function tick() { S.mins += 2; }
+function say(to, from, text, extra) {
+  if (!S.threads[to]) return;
+  var m = { from: from, text: text, time: (extra && extra.time) || now() };
+  if (extra) { m.src = extra.src; m.pic = extra.pic; }
+  S.threads[to].push(m);
+  if (to !== 'parkers' && to !== S.sub) S.unread[to] = true;
+}
+
+// what a sub can text in, and what the hub does with it
+var SENDS = {
+  marco: [
+    { id: 'finish', text: 'Finishing up tomorrow. All paint done by end of day.', run: function () {
+        say('marco', 'hub', 'Got it. Passed to the boss to confirm.');
+        S.drafts.finish = 'Painting wraps up tomorrow (Wednesday). Still to come before the kitchen is ready: appliances Thursday, floors buffed Friday, final clean Monday. Please hold off moving furniture back until we give the all-clear.';
+        S.cards.unshift('finish'); } },
+    { id: 'ceiling', text: 'What color is the kitchen ceiling supposed to be?', run: function () {
+        say('marco', 'hub', 'Kitchen ceiling: Linen White, flat. Walls: Oat, eggshell.', { src: 'From the designer’s finish schedule, page 3, updated Dec 12' });
+        S.auto.unshift({ time: now(), text: 'Answered Marco’s ceiling color question from the finish schedule', tag: 'Nobody interrupted' }); } },
+    { id: 'photo', text: 'End of day photo', pic: 'paint', run: function () {
+        S.photos.unshift({ who: 'Marco', date: 'Today', job: '14 Maple Ave', cap: 'First coat on the hall walls', kind: 'paint' });
+        say('marco', 'hub', 'Saved to 14 Maple Ave, today.');
+        S.auto.unshift({ time: now(), text: 'Saved Marco’s end of day photo to 14 Maple Ave', tag: 'In Photos' }); } }
+  ],
+  dev: [
+    { id: 'late', text: 'Truck is in the shop. I’ll be 15 late tomorrow, 8:15.', run: function () {
+        say('dev', 'hub', 'Got it. Passed to the boss.');
+        S.drafts.late = 'Small change for tomorrow: our framer will arrive around 8:15 instead of 8:00.';
+        S.cards.unshift('late'); } },
+    { id: 'steel', text: 'Can’t close the kitchen opening. Plans call for a steel flitch plate and nobody ordered it.', run: function () {
+        say('dev', 'hub', 'Got it. Sent to the boss as a material request.');
+        S.cards.unshift('steel'); } }
+  ]
+};
+
+function finish(id, line) { S.cards = S.cards.filter(function (c) { return c !== id; }); S.done.unshift({ time: now(), text: line }); }
+var CARDS = {
+  insp: { job: '14 Maple Ave', title: 'Only 1 of 3 inspections is confirmed for tomorrow',
+    body: 'Electrical rough-in is confirmed for 8 to 10 am. Framing and plumbing were requested, but the township has not confirmed either one.',
+    acts: [
+      { label: 'Warn crew and client all three may come', go: true, run: function () {
+          say('parkers', 'hub', 'Heads up: inspectors are coming tomorrow between 8 and 10 am. Our crew will be there to meet them, so you don’t need to do anything.');
+          ['marco', 'dev'].forEach(function (p) { say(p, 'hub', 'Inspections at Maple tomorrow, 8 to 10. Electrical is confirmed; framing and plumbing may show too. Be ready for all three.'); });
+          S.list.unshift({ text: 'Call the township to confirm framing and plumbing', when: 'Reminder text at 3:00 pm', done: false });
+          finish('insp', 'Warned the crew (5 people) and the Parkers about tomorrow’s inspections'); } },
+      { label: 'Only send the confirmed one', run: function () {
+          say('parkers', 'hub', 'The electrical inspector is coming tomorrow between 8 and 10 am. Our crew will meet him.');
+          finish('insp', 'Sent the confirmed electrical inspection to the crew and the Parkers'); } }
+    ] },
+  conflict: { job: '14 Maple Ave', title: 'The plans disagree on the hall bath vanity wall',
+    body: 'The designer’s sheet ID-4 shows a full-width glass mirror on that wall. The electrical plan E-1 puts an outlet on the same wall at 42 inches. Luis roughs in that wall tomorrow.',
+    acts: [
+      { label: 'Tell Luis to hold that box and ask the designer', go: true, run: function () {
+          S.list.unshift({ text: 'Designer to confirm outlet vs mirror, hall bath', when: 'Question emailed, reminder Thursday', done: false });
+          finish('conflict', 'Told Luis on WhatsApp to hold the vanity wall outlet; asked the designer'); } },
+      { label: 'It’s fine as drawn', run: function () { finish('conflict', 'Marked the vanity wall as fine as drawn'); } }
+    ] },
+  finish: { job: '14 Maple Ave', title: 'Marco says paint is done tomorrow',
+    body: 'The client has not been told. “Done” from one trade is easy to read as “the job is done”, so here is a draft that says what is still left.',
+    draft: 'Text to the Parkers',
+    acts: [
+      { label: 'Approve and text the Parkers', go: true, run: function (t) { say('parkers', 'hub', t); say('marco', 'hub', 'Confirmed. Schedule shows paint done Wednesday.'); finish('finish', 'Approved Marco’s finish date and texted the Parkers'); } },
+      { label: 'Update the schedule, don’t tell the client', run: function () { say('marco', 'hub', 'Confirmed. Schedule shows paint done Wednesday.'); finish('finish', 'Approved Marco’s finish date; kept it internal'); } }
+    ] },
+  late: { job: '14 Maple Ave', title: 'Dev will be 15 minutes late tomorrow',
+    body: 'He is due at 8:00. The Parkers were told 8:00.',
+    draft: 'Text to the Parkers',
+    acts: [
+      { label: 'Approve and text the Parkers', go: true, run: function (t) { say('parkers', 'hub', t); say('dev', 'hub', 'OK. Client knows 8:15.'); finish('late', 'Told the Parkers that Dev arrives at 8:15'); } },
+      { label: 'No need to tell them', run: function () { say('dev', 'hub', 'OK, 8:15.'); finish('late', 'Noted Dev’s 8:15 arrival; client not told'); } }
+    ] },
+  steel: { job: '14 Maple Ave', title: 'Dev needs a steel flitch plate for the kitchen opening',
+    body: 'It is on structural sheet S-2 and was never ordered. Framing on that opening stops until it arrives. Your steel supplier usually needs two days, so ordering today means Wednesday.',
+    acts: [
+      { label: 'Approve and remind me to order at 2 pm', go: true, run: function () {
+          S.list.unshift({ text: 'Order the flitch plate for 14 Maple (sheet S-2)', when: 'Reminder text at 2:00 pm', done: false });
+          say('dev', 'hub', 'Approved. Steel is expected Wednesday. Frame the bath wall first.');
+          finish('steel', 'Approved the flitch plate; reminder set; told Dev it lands Wednesday'); } },
+      { label: 'Not yet', run: function () { say('dev', 'hub', 'On hold for now. The boss will call you.'); finish('steel', 'Put the flitch plate request on hold'); } }
+    ] }
+};
+
+// the job's records, as question and answer
+var QA = [
+  { re: /pay|cost|price|paid|owe|money|budget/, money: true, a: 'The Parkers have paid 2 of 4 installments. The next one, $18,500, is due when cabinets go in.', src: 'Signed contract, payment schedule, page 2' },
+  { re: /last (year|december)|elm/, a: 'Exterior trim at 9 Elm St, December 2025: Harbor Navy, satin, 3 gallons.', src: 'Your email to the paint supplier, Dec 4 2025, and the invoice attached to it' },
+  { re: /ceiling|colou?r|paint/, a: 'Kitchen ceiling: Linen White, flat. Walls: Oat, eggshell.', src: 'Designer’s finish schedule, page 3, updated Dec 12' },
+  { re: /nail|fasten|screw/, a: 'Wall sheathing: 8d common nails, 6 inches apart at panel edges and 12 inches in the field.', src: 'Structural notes, sheet S-1' },
+  { re: /mirror|outlet|vanity/, a: 'The two drawings disagree. The designer shows a full-width mirror on the vanity wall; the electrical plan shows an outlet on it at 42 inches. This is flagged for the contractor.', src: 'Designer sheet ID-4 and electrical plan E-1' },
+  { re: /inspect/, a: 'Tomorrow, 8 to 10 am: electrical rough-in is confirmed. Framing and plumbing were requested but not confirmed.', src: 'Township confirmation email, today 11:52 am' },
+  { re: /wire|photo|behind|before (the )?(drywall|wall)/, a: 'Yes. Dev’s photo from Nov 25 shows the north kitchen wall before drywall, with the wire run and the outlet box. It is in Photos.', src: 'Photo texted by Dev, Nov 25' }
+];
+var SUGG = {
+  gc: ['What paint did we use at Elm St last December?', 'When is the next client payment due?', 'Who has a photo of the kitchen wall before drywall?', 'What tile grout did the designer pick?'],
+  sub: ['What color is the ceiling?', 'What nails for the sheathing?', 'When is the inspection?', 'What is this job costing?']
+};
+function answer(q) {
+  var low = q.toLowerCase();
+  for (var i = 0; i < QA.length; i++) if (QA[i].re.test(low)) {
+    if (QA[i].money && S.ask.as === 'sub') return { no: true, a: 'Prices and payments are not shared with your role. Ask the contractor directly.' };
+    return QA[i];
+  }
+  return { no: true, a: 'I can’t find that in this job’s plans, specs, messages or photos, so I won’t guess. ' + (S.ask.as === 'sub' ? 'I’ve passed the question to the contractor.' : 'Want it sent to the designer as a question?') };
+}
+
+function bubbles(list) {
+  return list.map(function (m) {
+    if (m.day) return '<div class="day">' + m.day + '</div>';
+    return '<div class="b ' + m.from + '">' + (m.pic ? pic(m.pic) : '') + esc(m.text) + (m.src ? '<span class="src">' + esc(m.src) + '</span>' : '') + '<small>' + m.time + '</small></div>';
+  }).join('');
+}
+function drawPhones() {
+  $('who').innerHTML = ['marco', 'dev'].map(function (p) {
+    return '<button data-p="' + p + '" aria-pressed="' + (S.sub === p) + '">' + PEOPLE[p].name + ', ' + PEOPLE[p].role.toLowerCase() + (S.unread[p] ? '<span class="dot" title="New message"></span>' : '') + '</button>';
+  }).join('');
+  var p = PEOPLE[S.sub];
+  $('subName').textContent = 'Your company';
+  $('subMeta').textContent = p.ch + ' · ' + p.name + '’s phone';
+  $('subThread').innerHTML = bubbles(S.threads[S.sub]);
+  $('subSend').innerHTML = '<span>Send as ' + p.name + ':</span>' + SENDS[S.sub].map(function (s) {
+    return '<button data-send="' + s.id + '"' + (S.used[s.id] ? ' disabled' : '') + '>' + esc(s.text) + '</button>';
+  }).join('');
+  $('cliThread').innerHTML = bubbles(S.threads.parkers);
+  [$('subThread'), $('cliThread')].forEach(function (t) { t.scrollTop = t.scrollHeight; });
+}
+
+var TABS = [['needs', 'Needs you'], ['plan', 'Tomorrow’s plan'], ['ask', 'Ask the job'], ['photos', 'Photos'], ['roles', 'Who sees what']];
+function drawTabs() {
+  $('tabs').innerHTML = TABS.map(function (t) {
+    return '<button role="tab" data-tab="' + t[0] + '" aria-selected="' + (S.tab === t[0]) + '">' + t[1] + (t[0] === 'needs' && S.cards.length ? '<span class="n">' + S.cards.length + '</span>' : '') + '</button>';
+  }).join('');
+}
+function rows(list, f) { return '<ul class="rows">' + list.map(f).join('') + '</ul>'; }
+
+var PANES = {
+  needs: function () {
+    var h = '<h2>Needs you</h2><p class="lede">Five open jobs. Everything a sub or an inspector sends lands here first. Nothing reaches a client until you say so.</p>';
+    if (!S.cards.length) h += '<div class="empty">Nothing is waiting on you. Send a message from the sub’s phone on the left to see one arrive.</div>';
+    S.cards.forEach(function (id) {
+      var c = CARDS[id];
+      h += '<div class="card"><span class="job">' + c.job + '</span><b class="t">' + c.title + '</b><p>' + c.body + '</p>';
+      if (c.draft) h += '<label for="d-' + id + '">' + c.draft + ' (edit before sending)</label><textarea id="d-' + id + '" data-draft="' + id + '" rows="3">' + esc(S.drafts[id]) + '</textarea>';
+      h += '<div class="acts">' + c.acts.map(function (a, i) { return '<button class="btn' + (a.go ? ' go' : '') + '" data-card="' + id + '" data-act="' + i + '">' + a.label + '</button>'; }).join('') + '</div></div>';
+    });
+    h += '<h3>Your list</h3>' + rows(S.list, function (l, i) { return '<li><label><input type="checkbox" data-list="' + i + '"' + (l.done ? ' checked' : '') + '> ' + (l.done ? '<s>' + esc(l.text) + '</s>' : esc(l.text)) + '</label><span class="tag">' + l.when + '</span></li>'; });
+    if (S.done.length) h += '<h3>Decided today</h3>' + rows(S.done, function (d) { return '<li><time>' + d.time + '</time><span>' + esc(d.text) + '</span></li>'; });
+    if (S.auto.length) h += '<h3>Handled without you</h3>' + rows(S.auto, function (d) { return '<li><time>' + d.time + '</time><span>' + esc(d.text) + '</span><span class="tag">' + d.tag + '</span></li>'; });
+    return h;
+  },
+  plan: function () {
+    var P = S.plan, h = '<h2>Tomorrow’s plan</h2><p class="lede">Type it once, however it comes out. Each person gets only their own line, on the app they already use, at a decent hour.</p>';
+    if (P.stage === 'notes') {
+      h += '<label for="notes" style="font-size:13px;color:var(--soft)">Your notes, one line per person or to-do</label><textarea id="notes" rows="9">' + esc(P.notes) + '</textarea><div class="acts"><button class="btn go" id="sort">Split into messages</button></div>';
+    } else {
+      var mine = P.msgs.filter(function (m) { return !m.to; }), out = P.msgs.filter(function (m) { return m.to; });
+      if (P.stage === 'sched') h += '<div class="banner">Scheduled for 6:30 am: ' + out.length + ' messages. Nobody’s phone buzzes tonight. <button class="btn" id="skip">Skip ahead to 6:30 am</button></div>';
+      if (P.stage === 'sent') h += '<div class="banner">Sent: ' + out.length + ' messages across iMessage, WhatsApp and text. Look at the phones on either side.</div>';
+      out.forEach(function (m, i) {
+        var p = PEOPLE[m.to];
+        h += '<div class="msg"><div><b>' + p.name + '</b><span class="chip">' + p.ch + '</span></div><input aria-label="Message to ' + p.name + '" data-msg="' + P.msgs.indexOf(m) + '" value="' + esc(m.text) + '"' + (P.stage !== 'review' ? ' disabled' : '') + '></div>';
+      });
+      if (mine.length) h += '<h3>Not a message, so added to your list</h3>' + rows(mine, function (m) { return '<li>' + esc(m.text) + '</li>'; });
+      if (P.stage === 'review') h += '<div class="acts" style="align-items:center"><select id="when" aria-label="When to send"><option>6:30 am tomorrow</option><option>Right now</option></select><button class="btn go" id="sendAll">Send all ' + out.length + '</button><button class="btn" id="back">Back to notes</button></div>';
+    }
+    return h;
+  },
+  ask: function () {
+    var A = S.ask, h = '<h2>Ask the job</h2><p class="lede">One answer for everyone, taken from the plans, specs, emails, texts and photos, with the source shown. If it is not written down, it says so.</p>';
+    h += '<label style="font-size:13px;color:var(--soft)">Asking as <select id="as"><option value="gc"' + (A.as === 'gc' ? ' selected' : '') + '>You, the contractor</option><option value="sub"' + (A.as === 'sub' ? ' selected' : '') + '>Marco, the painter</option></select></label>';
+    h += '<form class="askrow" id="askForm"><input id="q" aria-label="Your question" placeholder="Ask about 14 Maple Ave or any open job" autocomplete="off"><button class="btn go">Ask</button></form>';
+    h += '<div class="sugg">' + SUGG[A.as].map(function (s) { return '<button data-q="' + esc(s) + '">' + esc(s) + '</button>'; }).join('') + '</div>';
+    A.log.forEach(function (x) { h += '<div class="qa' + (x.no ? ' no' : '') + '"><div class="q">' + esc(x.q) + ' <span class="chip">' + (x.as === 'gc' ? 'You' : 'Marco') + '</span></div><div class="a">' + esc(x.a) + '</div>' + (x.src ? '<div class="s">Source: ' + esc(x.src) + '</div>' : '') + '</div>'; });
+    return h;
+  },
+  photos: function () {
+    var f = S.find.toLowerCase(), list = S.photos.filter(function (p) { return (p.who + ' ' + p.date + ' ' + p.job + ' ' + p.cap).toLowerCase().indexOf(f) >= 0; });
+    var h = '<h2>Photos</h2><p class="lede">Every photo the crew texts in is filed by job, date and sender. No more asking the group who has the picture.</p>';
+    h += '<div class="askrow"><input id="find" aria-label="Search photos" placeholder="Search, for example: wire, Dev, Nov 25, Elm" value="' + esc(S.find) + '"></div>';
+    h += list.length ? '<div class="grid">' + list.map(function (p) { return '<div class="ph">' + pic(p.kind) + '<div>' + esc(p.cap) + '<span>' + p.who + ' · ' + p.date + ' · ' + p.job + '</span></div></div>'; }).join('') + '</div>' : '<div class="empty">No photo matches that. Try a name, a date or a room.</div>';
+    return h;
+  },
+  roles: function () {
+    var R = [['Their own tasks and times', 1, 1, 1, 0], ['Plans, specs and finish choices', 1, 1, 1, 0], ['Schedule and inspections', 1, 1, 1, 0], ['Job photos', 1, 1, 1, 0], ['Other subs’ messages', 1, 1, 0, 0], ['Updates you approved', 1, 1, 1, 1], ['Contract price and client payments', 1, 0, 0, 1], ['What each sub is paid', 1, 0, 0, 0]];
+    var h = '<h2>Who sees what</h2><p class="lede">Same information for everyone, but each person only sees their part. Subs never see what the job costs or what anyone is paid.</p><table><tr><th></th><th>You</th><th>Oscar (lead)</th><th>Subs</th><th>Client</th></tr>';
+    R.forEach(function (r) { h += '<tr><td>' + r[0] + '</td>' + r.slice(1).map(function (v, i) { return '<td class="' + (v ? 'y' : 'x') + '">' + (v ? 'Yes' : (i === 3 && r[0].indexOf('own tasks') < 0 ? 'No' : 'No')) + '</td>'; }).join('') + '</tr>'; });
+    return h + '</table><h3>Add-ons you can switch off</h3>' + rows([['Read my email and calendar for job details', 'On'], ['Build my to-do list from texts and calls', 'Off']], function (r) { return '<li>' + r[0] + '<span class="tag"><span class="chip ' + (r[1] === 'On' ? 'ok' : '') + '">' + r[1] + '</span></span></li>'; });
+  }
+};
+function drawPane() { $('pane').innerHTML = PANES[S.tab](); }
+function draw() { drawTabs(); drawPane(); drawPhones(); }
+
+function splitNotes() {
+  S.plan.msgs = S.plan.notes.split('\n').map(function (l) { return l.replace(/^[\s\-•*]+/, '').trim(); }).filter(Boolean).map(function (l) {
+    var first = l.split(/[\s,:]+/)[0].toLowerCase(), rest = l.slice(first.length).replace(/^[\s,:\-]+/, '');
+    var up = function (s) { return s.charAt(0).toUpperCase() + s.slice(1); };
+    if (first === 'client') first = 'parkers';
+    if (PEOPLE[first] && rest) return { to: first, text: (first === 'parkers' ? '' : 'Your plan: ') + up(rest) + (/[.!?]$/.test(rest) ? '' : '.') };
+    return { to: null, text: up(l.replace(/!+$/, '')) };
+  });
+  S.plan.stage = 'review';
+}
+function deliver(time) {
+  S.plan.msgs.forEach(function (m) { if (m.to) say(m.to, 'hub', m.text, { time: time }); });
+  S.plan.stage = 'sent';
+}
+function ask(q) { q = q.trim(); if (!q) return; var r = answer(q); S.ask.log.unshift({ q: q, as: S.ask.as, a: r.a, src: r.src, no: r.no }); drawPane(); $('q').focus(); }
+
+document.addEventListener('click', function (e) {
+  var t = e.target.closest('button'); if (!t) return;
+  var d = t.dataset;
+  if (d.p) { S.sub = d.p; delete S.unread[d.p]; drawPhones(); }
+  else if (d.send) {
+    var s = SENDS[S.sub].filter(function (x) { return x.id === d.send; })[0];
+    S.used[s.id] = true; tick(); say(S.sub, 'me', s.text, { pic: s.pic }); s.run(); draw();
+  }
+  else if (d.tab) { S.tab = d.tab; draw(); }
+  else if (d.card) { var ta = document.querySelector('[data-draft="' + d.card + '"]'); tick(); CARDS[d.card].acts[+d.act].run(ta ? ta.value.trim() : ''); draw(); }
+  else if (d.q) ask(d.q);
+  else if (t.id === 'sort') { S.plan.notes = $('notes').value; splitNotes(); drawPane(); }
+  else if (t.id === 'back') { S.plan.stage = 'notes'; drawPane(); }
+  else if (t.id === 'sendAll') {
+    S.plan.msgs.forEach(function (m) { if (!m.to) S.list.unshift({ text: m.text, when: 'From tonight’s notes', done: false }); });
+    if ($('when').value === 'Right now') { tick(); deliver(now()); } else S.plan.stage = 'sched';
+    draw();
+  }
+  else if (t.id === 'skip') { ['marco', 'dev', 'parkers'].forEach(function (p) { S.threads[p].push({ day: 'Tomorrow' }); }); deliver('6:30 am'); draw(); }
+  else if (t.id === 'reset') { fresh(); draw(); }
+});
+document.addEventListener('input', function (e) {
+  var d = e.target.dataset;
+  if (d.draft) S.drafts[d.draft] = e.target.value;
+  else if (d.msg) S.plan.msgs[+d.msg].text = e.target.value;
+  else if (e.target.id === 'notes') S.plan.notes = e.target.value;
+  else if (e.target.id === 'find') { S.find = e.target.value; var pos = e.target.selectionStart; drawPane(); $('find').focus(); $('find').setSelectionRange(pos, pos); }
+});
+document.addEventListener('change', function (e) {
+  if (e.target.id === 'as') { S.ask.as = e.target.value; drawPane(); }
+  else if (e.target.dataset.list) { S.list[+e.target.dataset.list].done = e.target.checked; drawPane(); }
+});
+document.addEventListener('submit', function (e) { if (e.target.id === 'askForm') { e.preventDefault(); ask($('q').value); } });
+
+fresh(); draw();
+</script>
+</body>
+</html>
