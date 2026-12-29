@@ -94,6 +94,9 @@
   .sugg button { background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 3px 11px; font-size: 13px; }
   .qa { border-top: 1px solid var(--line); padding: 11px 0; } .qa .q { font-weight: 600; } .qa .a { margin-top: 3px; max-width: 66ch; }
   .qa .s { margin-top: 5px; font-size: 13px; color: var(--soft); }
+  .sugg button[aria-pressed="true"] { background: var(--ink); color: #fff; border-color: var(--ink); }
+  ul.rows li.rec time { width: 118px; } li.rec small { display: block; color: var(--soft); font-size: 12px; margin-top: 2px; }
+  li.rec.old .tx { text-decoration: line-through; color: var(--soft); } li.rec .was { color: var(--paint); font-size: 13px; }
   .qa.no .a { color: var(--paint); }
 
   .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 12px; margin-top: 12px; }
@@ -184,17 +187,42 @@ function fresh() {
       { who: 'Oscar', date: 'Dec 12', job: '14 Maple Ave', cap: 'Hall bath tile set, before grout', kind: 'tile' },
       { who: 'Dev', date: 'Nov 25', job: '14 Maple Ave', cap: 'North kitchen wall before drywall: wire run and outlet box', kind: 'wall' }
     ],
+    rec: { job: '14 Maple Ave', type: 'All', find: '' },
+    records: [
+      ['14 Maple Ave', 'Today 11:52 am', 'Inspection', 'Township confirmed electrical rough-in for tomorrow, 8 to 10 am. Framing and plumbing not confirmed.', 'Township', 'Email'],
+      ['14 Maple Ave', 'Today 6:30 am', 'Message', 'Day plans sent to Oscar, Marco, Dev and Luis', 'You', 'Hub'],
+      ['14 Maple Ave', 'Yesterday 4:10 pm', 'Client update', '“Hall bath tile is set. Grout goes in tomorrow.”', 'You to the Parkers', 'Group text'],
+      ['14 Maple Ave', 'Dec 27', 'Photo', 'Hall bath vanity wall, blocking in for the mirror', 'Oscar', 'iMessage'],
+      ['14 Maple Ave', 'Dec 22', 'Photo', 'Panel with the new circuits labelled', 'Luis', 'WhatsApp'],
+      ['14 Maple Ave', 'Dec 19', 'Payment', 'Second of four installments received from the Parkers', 'You', 'Bank email', '', true],
+      ['14 Maple Ave', 'Dec 12', 'File', 'Finish schedule updated: kitchen ceiling is now Linen White', 'Designer', 'Email'],
+      ['14 Maple Ave', 'Dec 12', 'Photo', 'Hall bath tile set, before grout', 'Oscar', 'iMessage'],
+      ['14 Maple Ave', 'Dec 5', 'File', 'Finish schedule: kitchen ceiling Cloud White', 'Designer', 'Email', 'No longer true. Replaced Dec 12'],
+      ['14 Maple Ave', 'Dec 2', 'File', 'Plans revision C: kitchen opening widened, steel flitch plate added on sheet S-2', 'Architect', 'Email'],
+      ['14 Maple Ave', 'Nov 25', 'Photo', 'North kitchen wall before drywall: wire run and outlet box', 'Dev', 'Text message'],
+      ['14 Maple Ave', 'Nov 20', 'File', 'Plans revision B', 'Architect', 'Email', 'No longer true. Replaced Dec 2'],
+      ['14 Maple Ave', 'Nov 14', 'Decision', 'Building permit issued', 'Township', 'Email'],
+      ['14 Maple Ave', 'Nov 3', 'File', 'Signed contract and payment schedule', 'You', 'Upload', '', true],
+      ['9 Elm St', 'Dec 18', 'Photo', 'Deck ledger and flashing before boards', 'John', 'Text message'],
+      ['9 Elm St', 'Dec 15', 'Decision', 'Client chose composite boards over cedar', 'You', 'Phone call note'],
+      ['9 Elm St', 'Dec 4, 2025', 'File', 'Exterior trim paint order: Harbor Navy, satin, 3 gallons', 'You', 'Email'],
+      ['22 Birch Rd', 'Dec 26', 'Message', 'Tile delivery moved to Jan 4', 'Supplier', 'Email'],
+      ['5 Cedar Ct', 'Dec 23', 'Decision', 'Final walkthrough set for Jan 6', 'You', 'Hub'],
+      ['31 Oak Ln', 'Dec 21', 'File', 'Estimate sent to the homeowner', 'You', 'Email', '', true]
+    ].map(function (r) { return { job: r[0], when: r[1], type: r[2], text: r[3], who: r[4], via: r[5], old: r[6], mine: r[7] }; }),
     drafts: {}, plan: { stage: 'notes', notes: NOTES, msgs: [], when: '6:30 am tomorrow' },
     ask: { as: 'gc', log: [] }, find: ''
   };
 }
 function now() { var h = Math.floor(S.mins / 60), m = S.mins % 60; return ((h + 11) % 12 + 1) + ':' + (m < 10 ? '0' : '') + m + (h < 12 ? ' am' : ' pm'); }
+function rec(type, text, who, via) { S.records.unshift({ job: '14 Maple Ave', when: 'Today ' + now(), type: type, text: text, who: who, via: via }); }
 function tick() { S.mins += 2; }
 function say(to, from, text, extra) {
   if (!S.threads[to]) return;
   var m = { from: from, text: text, time: (extra && extra.time) || now() };
   if (extra) { m.src = extra.src; m.pic = extra.pic; }
   S.threads[to].push(m);
+  if (to === 'parkers') rec('Client update', '“' + text + '”', 'You to the Parkers', 'Group text');
   if (to !== 'parkers' && to !== S.sub) S.unread[to] = true;
 }
 
@@ -224,7 +252,7 @@ var SENDS = {
   ]
 };
 
-function finish(id, line) { S.cards = S.cards.filter(function (c) { return c !== id; }); S.done.unshift({ time: now(), text: line }); }
+function finish(id, line) { S.cards = S.cards.filter(function (c) { return c !== id; }); S.done.unshift({ time: now(), text: line }); rec('Decision', line, 'You', 'Hub'); }
 var CARDS = {
   insp: { job: '14 Maple Ave', title: 'Only 1 of 3 inspections is confirmed for tomorrow',
     body: 'Electrical rough-in is confirmed for 8 to 10 am. Framing and plumbing were requested, but the township has not confirmed either one.',
@@ -315,7 +343,7 @@ function drawPhones() {
   [$('subThread'), $('cliThread')].forEach(function (t) { t.scrollTop = t.scrollHeight; });
 }
 
-var TABS = [['needs', 'Needs you'], ['plan', 'Tomorrow’s plan'], ['ask', 'Ask the job'], ['photos', 'Photos'], ['roles', 'Who sees what']];
+var TABS = [['needs', 'Needs you'], ['plan', 'Tomorrow’s plan'], ['ask', 'Ask the job'], ['photos', 'Photos'], ['record', 'Job record'], ['roles', 'Who sees what']];
 function drawTabs() {
   $('tabs').innerHTML = TABS.map(function (t) {
     return '<button role="tab" data-tab="' + t[0] + '" aria-selected="' + (S.tab === t[0]) + '">' + t[1] + (t[0] === 'needs' && S.cards.length ? '<span class="n">' + S.cards.length + '</span>' : '') + '</button>';
@@ -370,8 +398,21 @@ var PANES = {
     h += list.length ? '<div class="grid">' + list.map(function (p) { return '<div class="ph">' + pic(p.kind) + '<div>' + esc(p.cap) + '<span>' + p.who + ' · ' + p.date + ' · ' + p.job + '</span></div></div>'; }).join('') + '</div>' : '<div class="empty">No photo matches that. Try a name, a date or a room.</div>';
     return h;
   },
+  record: function () {
+    var R = S.rec, f = R.find.toLowerCase(), kinds = { Messages: ['Message', 'Client update'], Decisions: ['Decision'], Photos: ['Photo'], Files: ['File'], Inspections: ['Inspection'], Money: ['Payment'] };
+    var jobs = ['14 Maple Ave', '9 Elm St', '22 Birch Rd', '5 Cedar Ct', '31 Oak Ln'];
+    var all = S.records.filter(function (r) { return r.job === R.job; });
+    var list = all.filter(function (r) { return (R.type === 'All' || kinds[R.type].indexOf(r.type) >= 0) && (r.text + ' ' + r.who + ' ' + r.via + ' ' + r.when + ' ' + r.type).toLowerCase().indexOf(f) >= 0; });
+    var h = '<h2>Job record</h2><p class="lede">Everything about a job in one dated list, wherever it came in: texts, WhatsApp, email, uploads, your own decisions. When something is replaced, the old version stays but is marked no longer true.</p>';
+    h += '<div class="askrow"><select id="rjob" aria-label="Job">' + jobs.map(function (j) { return '<option' + (j === R.job ? ' selected' : '') + '>' + j + '</option>'; }).join('') + '</select><input id="rfind" aria-label="Search this job’s record" placeholder="Search this job, for example: ceiling, steel, Dev, permit" value="' + esc(R.find) + '"></div>';
+    h += '<div class="sugg">' + ['All', 'Messages', 'Decisions', 'Photos', 'Files', 'Inspections', 'Money'].map(function (t) { return '<button data-rtype="' + t + '" aria-pressed="' + (R.type === t) + '">' + t + '</button>'; }).join('') + '</div>';
+    h += '<p style="font-size:13px;color:var(--soft);margin-bottom:6px">' + list.length + ' of ' + all.length + ' entries</p>';
+    return h + (list.length ? rows(list, function (r) {
+      return '<li class="rec' + (r.old ? ' old' : '') + '"><time>' + r.when + '</time><span><span class="chip' + (r.type === 'Decision' ? ' ok' : r.type === 'Inspection' || r.type === 'Payment' ? ' warn' : '') + '">' + r.type + '</span> <span class="tx">' + esc(r.text) + '</span>' + (r.old ? ' <b class="was">' + r.old + '</b>' : '') + '<small>' + esc(r.who) + (r.via === 'Hub' ? ' · in the hub' : ' · came in by ' + (r.via === 'WhatsApp' || r.via === 'iMessage' ? r.via : r.via.toLowerCase())) + (r.mine ? ' · only you see this' : '') + '</small></span></li>';
+    }) : '<div class="empty">Nothing in this job’s record matches that.</div>');
+  },
   roles: function () {
-    var R = [['Their own tasks and times', 1, 1, 1, 0], ['Plans, specs and finish choices', 1, 1, 1, 0], ['Schedule and inspections', 1, 1, 1, 0], ['Job photos', 1, 1, 1, 0], ['Other subs’ messages', 1, 1, 0, 0], ['Updates you approved', 1, 1, 1, 1], ['Contract price and client payments', 1, 0, 0, 1], ['What each sub is paid', 1, 0, 0, 0]];
+    var R = [['Their own tasks and times', 1, 1, 1, 0], ['Plans, specs and finish choices', 1, 1, 1, 0], ['Schedule and inspections', 1, 1, 1, 0], ['Job photos', 1, 1, 1, 0], ['Job record, without the money entries', 1, 1, 1, 0], ['Other subs’ messages', 1, 1, 0, 0], ['Updates you approved', 1, 1, 1, 1], ['Contract price and client payments', 1, 0, 0, 1], ['What each sub is paid', 1, 0, 0, 0]];
     var h = '<h2>Who sees what</h2><p class="lede">Same information for everyone, but each person only sees their part. Subs never see what the job costs or what anyone is paid.</p><table><tr><th></th><th>You</th><th>Oscar (lead)</th><th>Subs</th><th>Client</th></tr>';
     R.forEach(function (r) { h += '<tr><td>' + r[0] + '</td>' + r.slice(1).map(function (v, i) { return '<td class="' + (v ? 'y' : 'x') + '">' + (v ? 'Yes' : (i === 3 && r[0].indexOf('own tasks') < 0 ? 'No' : 'No')) + '</td>'; }).join('') + '</tr>'; });
     return h + '</table><h3>Add-ons you can switch off</h3>' + rows([['Read my email and calendar for job details', 'On'], ['Build my to-do list from texts and calls', 'Off']], function (r) { return '<li>' + r[0] + '<span class="tag"><span class="chip ' + (r[1] === 'On' ? 'ok' : '') + '">' + r[1] + '</span></span></li>'; });
@@ -402,11 +443,12 @@ document.addEventListener('click', function (e) {
   if (d.p) { S.sub = d.p; delete S.unread[d.p]; drawPhones(); }
   else if (d.send) {
     var s = SENDS[S.sub].filter(function (x) { return x.id === d.send; })[0];
-    S.used[s.id] = true; tick(); say(S.sub, 'me', s.text, { pic: s.pic }); s.run(); draw();
+    S.used[s.id] = true; tick(); say(S.sub, 'me', s.text, { pic: s.pic }); rec(s.pic ? 'Photo' : 'Message', s.pic ? 'First coat on the hall walls' : s.text, PEOPLE[S.sub].name, PEOPLE[S.sub].ch); s.run(); draw();
   }
   else if (d.tab) { S.tab = d.tab; draw(); }
   else if (d.card) { var ta = document.querySelector('[data-draft="' + d.card + '"]'); tick(); CARDS[d.card].acts[+d.act].run(ta ? ta.value.trim() : ''); draw(); }
   else if (d.q) ask(d.q);
+  else if (d.rtype) { S.rec.type = d.rtype; drawPane(); }
   else if (t.id === 'sort') { S.plan.notes = $('notes').value; splitNotes(); drawPane(); }
   else if (t.id === 'back') { S.plan.stage = 'notes'; drawPane(); }
   else if (t.id === 'sendAll') {
@@ -422,10 +464,11 @@ document.addEventListener('input', function (e) {
   if (d.draft) S.drafts[d.draft] = e.target.value;
   else if (d.msg) S.plan.msgs[+d.msg].text = e.target.value;
   else if (e.target.id === 'notes') S.plan.notes = e.target.value;
-  else if (e.target.id === 'find') { S.find = e.target.value; var pos = e.target.selectionStart; drawPane(); $('find').focus(); $('find').setSelectionRange(pos, pos); }
+  else if (e.target.id === 'find' || e.target.id === 'rfind') { var id = e.target.id, pos = e.target.selectionStart; if (id === 'find') S.find = e.target.value; else S.rec.find = e.target.value; drawPane(); $(id).focus(); $(id).setSelectionRange(pos, pos); }
 });
 document.addEventListener('change', function (e) {
-  if (e.target.id === 'as') { S.ask.as = e.target.value; drawPane(); }
+  if (e.target.id === 'rjob') { S.rec.job = e.target.value; drawPane(); }
+  else if (e.target.id === 'as') { S.ask.as = e.target.value; drawPane(); }
   else if (e.target.dataset.list) { S.list[+e.target.dataset.list].done = e.target.checked; drawPane(); }
 });
 document.addEventListener('submit', function (e) { if (e.target.id === 'askForm') { e.preventDefault(); ask($('q').value); } });

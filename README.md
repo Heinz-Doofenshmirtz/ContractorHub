@@ -16,6 +16,9 @@ nothing sends a real message.
 - **Ask the job.** Answers from plans, specs, emails and photos with the source shown.
   It refuses to guess, and it does not show money to subs.
 - **Photos.** Everything the crew texts in, filed by job, date and sender.
+- **Job record.** The system of record: one dated list per job of every message,
+  decision, photo, file and inspection, wherever it came in, with replaced items marked
+  no longer true. Actions taken elsewhere in the demo are added to it.
 - **Who sees what.** The permissions table.
 
 ## Not built yet
